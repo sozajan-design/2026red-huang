@@ -18,6 +18,7 @@
             font-family: 'Noto Sans TC', sans-serif;
             background-color: #7a0000;
             background-image: url("data:image/svg+xml,%3Csvg width='52' height='26' viewBox='0 0 52 26' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23960000' fill-opacity='0.4'%3E%3Cpath d='M10 10c0-2.21-1.79-4-4-4-3.314 0-6-2.686-6-6h2c0 2.21 1.79 4 4 4 3.314 0 6 2.686 6 6 0 2.21 1.79 4 4 4h2c-2.21 0-4-1.79-4-4zm20 0c0-2.21-1.79-4-4-4-3.314 0-6-2.686-6-6h2c0 2.21 1.79 4 4 4 3.314 0 6 2.686 6 6 0 2.21 1.79 4 4 4h2c-2.21 0-4-1.79-4-4zM80 10c0-2.21-1.79-4-4-4-3.314 0-6-2.686-6-6h2c0 2.21 1.79 4 4 4 3.314 0 6 2.686 6 6 0 2.21 1.79 4 4 4h2c-2.21 0-4-1.79-4-4zM40 30c0-2.21-1.79-4-4-4-3.314 0-6-2.686-6-6h2c0 2.21 1.79 4 4 4 3.314 0 6 2.686 6 6 0 2.21 1.79 4 4 4h2c-2.21 0-4-1.79-4-4zM60 30c0-2.21-1.79-4-4-4-3.314 0-6-2.686-6-6h2c0 2.21 1.79 4 4 4 3.314 0 6 2.686 6 6 0 2.21 1.79 4 4 4h2c-2.21 0-4-1.79-4-4zM10 50c0-2.21-1.79-4-4-4-3.314 0-6-2.686-6-6h2c0 2.21 1.79 4 4 4 3.314 0 6 2.686 6 6 0 2.21 1.79 4 4 4h2c-2.21 0-4-1.79-4-4zm20 0c0-2.21-1.79-4-4-4-3.314 0-6-2.686-6-6h2c0 2.21 1.79 4 4 4 3.314 0 6 2.686 6 6 0 2.21 1.79 4 4 4h2c-2.21 0-4-1.79-4-4z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            touch-action: manipulation;
         }
 
         .bg-red-luxury {
@@ -127,6 +128,7 @@
             z-index: 210;
             border: 3px solid #8b0000;
         }
+        .home-icon-btn:active { transform: scale(0.9); }
 
         .btn-gold-3d {
             background: linear-gradient(to bottom, #fff3b0 0%, #f6e05e 50%, #d4af37 100%);
@@ -249,7 +251,7 @@
                 <button onclick="verifyPass()" class="w-full btn-gold-3d font-black py-6 rounded-[2rem] text-2xl">
                     驗證並刮開 🧧
                 </button>
-                <p id="error-msg" class="text-yellow-400 font-bold hidden mt-4">⚠ 密碼不對喔，再試一次！</p>
+                <p id="error-msg" class="text-yellow-400 font-bold hidden mt-4">⚠ 暗號不對！請先去玩挑戰獲取密碼喔！</p>
             </div>
         </div>
 
@@ -287,7 +289,7 @@
 
         <!-- 版本與公司資訊 -->
         <div class="footer-info">
-            v1.3.0 (國小版) | 日安匕禾Bever System Tech Service
+            v1.3.1 (國小版) | 日安匕禾Bever System Tech Service
         </div>
     </div>
 
@@ -356,7 +358,6 @@
             setTimeout(() => { t.style.opacity = '0'; }, 2000);
         }
 
-        // --- 國小難度題庫 (姑姑生日更新為 3/30) ---
         const AUNT_BIRTHDAY_Q = { q: "請問「姑姑」的生日是幾月幾號？", a: ["3月30日", "1月30日", "3月10日", "12月25日"], c: 0 };
         
         const POOL_KIDS_GENERAL = [
@@ -379,8 +380,7 @@
 
         let currentQuiz = [];
         let currentIdx = 0;
-        let failCount = 0;
-        let activeCode = ""; 
+        let activeCode = "NOT_SET"; // 初始值設定為 NOT_SET 避免空字串直接通過
         let activeAmount = 600; 
 
         function show(id) {
@@ -402,8 +402,8 @@
         }
 
         function startQuiz() {
-            currentIdx = 0; activeAmount = 600; activeCode = generateCode();
-            // 必含姑姑生日 + 隨機常識 (3題) + 隨機英文 (2題)
+            currentIdx = 0; activeAmount = 600; 
+            activeCode = generateCode(); // 正式生成暗號
             const family = [AUNT_BIRTHDAY_Q];
             const general = [...POOL_KIDS_GENERAL].sort(() => Math.random() - 0.5).slice(0, 3);
             const english = [...POOL_KIDS_ENGLISH].sort(() => Math.random() - 0.5).slice(0, 2);
@@ -433,7 +433,7 @@
                 currentIdx++;
                 if (currentIdx >= 6) { document.getElementById('win-code-display').innerText = activeCode; show('screen-win'); } else { renderQ(); }
             } else {
-                playFailSound(); failCount++;
+                playFailSound();
                 const q = currentQuiz[currentIdx].q;
                 let msg = "答錯囉！再想一下。";
                 if (q.includes("姑姑")) msg = "要把姑姑的生日記在腦袋裡喔！";
@@ -444,7 +444,8 @@
 
         function verifyPass() {
             const input = document.getElementById('pass-input').value.trim().toUpperCase();
-            if (input === activeCode) { 
+            // 只有當 activeCode 不是初始值且完全匹配時才通過
+            if (activeCode !== "NOT_SET" && input === activeCode) { 
                 document.getElementById('error-msg').classList.add('hidden'); 
                 initScratch(activeAmount); 
                 show('screen-scratch'); 
@@ -455,8 +456,6 @@
 
         function initScratch(amount) {
             document.getElementById('amount-text').innerText = "$ " + amount;
-            document.getElementById('blessing-text').innerText = "恭喜中獎，龍馬精神！";
-
             const canvas = document.getElementById('scratch-canvas');
             const ctx = canvas.getContext('2d');
             const w = canvas.width; const h = canvas.height;
